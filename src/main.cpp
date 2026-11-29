@@ -24,11 +24,7 @@ struct Entity
     float speed;
     int health;
     int attack_range = 128;
-    float attack_arc = 120.00; // 120deg arc from the
-};
-
-struct game_state
-{
+    float attack_arc = 120.00;
 };
 
 float Interpolate(float goal, float current, float interpolant)
@@ -38,6 +34,8 @@ float Interpolate(float goal, float current, float interpolant)
     if (difference < -interpolant) return current - interpolant;
     return goal;
 }
+
+float SquareFloat(float x) { return x * x; }
 
 int main()
 {
@@ -84,25 +82,52 @@ int main()
         {
             player.position_vector.x += player.speed * deltaTime;
         }
+        if (IsKeyDown(KEY_LEFT_SHIFT))
+        {
+            player.speed = 256.0f;
+        }
+        else
+        {
+            player.speed = 128.0f;
+        }
 
         /* Attack
          * The main idea for an Attack is that the player creates a hitbox in the direction they're facing then when
          * that hitbox overlaps with the enemies hurtbox it substracts some amount of health */
-        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
-            Vector2 facing_vector = Vector2Subtract(GetMousePosition(), player.position_vector);
+            // Tells us what direction the player is facing
+            player.direction_vector = Vector2Subtract(GetMousePosition(), player.position_vector);
 
-            Vector2 player_center = {player.position_vector.x + player.width / 2,
-                                     player.position_vector.y + player.height / 2};
+            // Get distance from player to enemy
+            Vector2 enemy_player_distance_vector = Vector2Subtract(enemy.position_vector, player.position_vector);
 
-            player.direction_vector = Vector2Normalize(facing_vector);
+            // Normalise the distance so you get only the angle
+            Vector2 enemy_player_distance_normal_vector = Vector2Normalize(enemy_player_distance_vector);
 
-            float angle = atan2(player.direction_vector.y, player.direction_vector.x);
+            // the dot product gives the cosine of the angle between the player and the enemy
+            // 1 means dead ahead (0deg), 0 means exactly sideways (90deg), −1 means directly behind (180deg).
+            float dot_product = Vector2DotProduct(player.direction_vector, enemy_player_distance_normal_vector);
 
-            Vector2 hitbox_vector = {player_center.x + (player.direction_vector.x * player.attack_range),
-                                     player_center.y + (player.direction_vector.y * player.attack_range)};
-
-            DrawLine(player_center.x, player_center.y, hitbox_vector.x, hitbox_vector.y, WHITE);
+            // Checks if the cosine of the angle is greater than or equal to the players arc swing angle in degrees
+            // divided by 2 The reason for the divide is because you want to check for either side of the players
+            // direction vector
+            //
+            //       /
+            //      /
+            //     / 60deg top half
+            //   P --->                  [120deg swing]
+            //     \ 60deg bottom half
+            //      \
+            //       \
+            //
+            if (dot_product >= cos(player.attack_arc / 2))
+            {
+                if (Vector2LengthSqr(enemy_player_distance_vector) <= SquareFloat(player.attack_range))
+                {
+                    enemy.health--;
+                }
+            }
         }
 
         if (IsKeyPressed(KEY_R))
@@ -110,6 +135,7 @@ int main()
             player.position_vector.x = screenWidth / 2;
             player.position_vector.y = screenHeight / 2;
             player.health--;
+            enemy.health = 1;
         }
 
         BeginDrawing();
@@ -129,7 +155,11 @@ int main()
         }
 
         DrawRectangle(player.position_vector.x, player.position_vector.y, player.width, player.height, WHITE);
-        DrawRectangle(enemy.position_vector.x, enemy.position_vector.y, enemy.width, enemy.height, BLUE);
+
+        if (enemy.health > 0)
+        {
+            DrawRectangle(enemy.position_vector.x, enemy.position_vector.y, enemy.width, enemy.height, BLUE);
+        }
 
         ClearBackground(BLACK);
         EndDrawing();
