@@ -43,18 +43,25 @@ int main()
     //--------------------------------------------------------------------------------------
     const u16 screenWidth = 1366;
     const u16 screenHeight = 768;
+    const u16 half_width = 683;
+    const u16 half_height = 384;
     InitWindow(screenWidth, screenHeight, "Slash");
     int targetFPS = 144;
     SetTargetFPS(targetFPS);
+    Camera2D camera;
 
     /* Player Stuff */
-    Entity player = {.position_vector = {screenWidth / 2, screenHeight / 2},
+    Entity player = {.position_vector = {half_width, half_height},
                      .width = 32,
                      .height = 32,
                      .speed = 128.0f,
                      .health = 3};
 
     Entity enemy = {.position_vector = {100, 100}, .width = 32, .height = 64, .speed = 16.0f, .health = 1};
+
+    camera.rotation = 0.0f;
+    camera.offset = {half_width, half_height};
+    camera.zoom = 2.0f;
 
     //--------------------------------------------------------------------------------------
     //
@@ -65,6 +72,7 @@ int main()
         // Draw
         //----------------------------------------------------------------------------------
         //
+        camera.target = player.position_vector;
 
         if (IsKeyDown(KEY_W))
         {
@@ -139,12 +147,7 @@ int main()
         }
 
         BeginDrawing();
-
-        /* Draw Player Hearts */
-        for (int i = 1; i <= player.health; i++)
-        {
-            DrawRectangle(i * 17, 10, 16, 16, RED);
-        }
+        BeginMode2D(camera);
 
         /* Close game on player death */
         if (player.health <= 0)
@@ -162,6 +165,7 @@ int main()
         }
 
         ClearBackground(BLACK);
+        EndMode2D();
         EndDrawing();
         //----------------------------------------------------------------------------------
     }
