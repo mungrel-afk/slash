@@ -1,5 +1,6 @@
 #include "raylib.h"
 #include "raymath.h"
+#include "maploader.h"
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -62,6 +63,11 @@ int main()
     camera.rotation = 0.0f;
     camera.offset = {half_width, half_height};
     camera.zoom = 2.0f;
+
+    Texture2D tileset_texture = LoadTexture("assets/Castle.png");
+    TileMap tilemap_background = load_csv_map("assets/facele_background.csv", 32);
+    TileMap tilemap_midground = load_csv_map("assets/facele_midground.csv", 32);
+    TileMap tilemap_foreground = load_csv_map("assets/facele_foreground.csv", 32);
 
     //--------------------------------------------------------------------------------------
     //
@@ -148,6 +154,10 @@ int main()
 
         BeginDrawing();
         BeginMode2D(camera);
+
+        draw_tile_map(tilemap_background, tileset_texture);
+        draw_tile_map(tilemap_midground, tileset_texture);
+        draw_tile_map(tilemap_foreground, tileset_texture);
 
         /* Close game on player death */
         if (player.health <= 0)
