@@ -1,6 +1,6 @@
+#include "maploader.h"
 #include "raylib.h"
 #include "raymath.h"
-#include "maploader.h"
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -16,12 +16,23 @@ typedef uint16_t u16;
 typedef uint32_t u32;
 typedef uint64_t u64;
 
+struct SpriteAnimation
+{
+    Vector2 position;
+    int current_frame;
+    int frame_count;
+    float frame_time;
+    float animation_timer;
+};
+
 struct Entity
 {
-    Vector2 position_vector;
-    Vector2 direction_vector;
-    int width;
-    int height;
+    Vector2 position;
+    Vector2 direction;
+    Texture2D texture;
+    SpriteAnimation animation;
+    float width;
+    float height;
     float speed;
     int health;
     int attack_range = 128;
@@ -42,59 +53,78 @@ int main()
 {
     // Initialization
     //--------------------------------------------------------------------------------------
+    const u16 targetFPS = 144;
     const u16 screenWidth = 1366;
     const u16 screenHeight = 768;
     const u16 half_width = 683;
     const u16 half_height = 384;
+
     InitWindow(screenWidth, screenHeight, "Slash");
-    int targetFPS = 144;
     SetTargetFPS(targetFPS);
+
     Camera2D camera;
-
-    /* Player Stuff */
-    Entity player = {.position_vector = {half_width, half_height},
-                     .width = 32,
-                     .height = 32,
-                     .speed = 128.0f,
-                     .health = 3};
-
-    Entity enemy = {.position_vector = {100, 100}, .width = 32, .height = 64, .speed = 16.0f, .health = 1};
-
     camera.rotation = 0.0f;
     camera.offset = {half_width, half_height};
     camera.zoom = 2.0f;
 
-    Texture2D tileset_texture = LoadTexture("assets/Castle.png");
-    TileMap tilemap_background = load_csv_map("assets/facele_background.csv", 32);
-    TileMap tilemap_midground = load_csv_map("assets/facele_midground.csv", 32);
-    TileMap tilemap_foreground = load_csv_map("assets/facele_foreground.csv", 32);
+    /* Player Stuff */
+    Entity player = {.position = {half_width, half_height}, .width = 16, .height = 16, .speed = 128.0f, .health = 3};
+    player.texture = LoadTexture("assets/entities/knight/knight_idle.png");
+    player.animation = {player.position, 0, 6, 0.12f, 0.0f};
+    float frame_width = (float)player.texture.width / player.animation.frame_count;
+    float frame_height = (float)player.texture.height;
+    float art_scale = 2.0f;
+
+    /* Enemy Stuff */
+    Entity enemy = {.position = {100, 100}, .width = 32, .height = 64, .speed = 16.0f, .health = 1};
+
+    Texture2D tileset_texture = LoadTexture("assets/maps/castle_tileset.png");
+    TileMap tilemap_background = LoadCSVMap("assets/maps/facele_background.csv", 32);
+    TileMap tilemap_midground = LoadCSVMap("assets/maps/facele_midground.csv", 32);
+    TileMap tilemap_foreground = LoadCSVMap("assets/maps/facele_foreground.csv", 32);
 
     //--------------------------------------------------------------------------------------
     //
     // Main game loop
     while (!WindowShouldClose()) // Detect window close button or ESC key
     {
-        float deltaTime = GetFrameTime();
-        // Draw
+        float delta_time = GetFrameTime();
+        // Start Draw
         //----------------------------------------------------------------------------------
         //
-        camera.target = player.position_vector;
+
+        // increase animation according to delta_time so that animation speed isnt tied to framerate
+        player.animation.animation_timer += delta_time;
+        // advance frame according to the frame time
+        if (player.animation.animation_timer >= player.animation.frame_time)
+        {
+            // reset animation timer
+            player.animation.animation_timer = 0;
+            // advance current frame
+            player.animation.current_frame++;
+            // wrap the frames around using modulo
+            player.animation.current_frame = player.animation.current_frame % player.animation.frame_count;
+        }
+        Rectangle animation_source_rectangle = {player.animation.current_frame * frame_width, 0.0f, frame_width,
+                                                frame_height};
+        Rectangle animation_destination_rectanlge = {player.position.x, player.position.y, (frame_width * art_scale), (frame_width * art_scale)};
+        Vector2 origin = {(frame_width * art_scale)/2.0f, (frame_height * art_scale)/2.0f};
 
         if (IsKeyDown(KEY_W))
         {
-            player.position_vector.y -= player.speed * deltaTime;
+            player.position.y -= player.speed * delta_time;
         }
         if (IsKeyDown(KEY_A))
         {
-            player.position_vector.x -= player.speed * deltaTime;
+            player.position.x -= player.speed * delta_time;
         }
         if (IsKeyDown(KEY_S))
         {
-            player.position_vector.y += player.speed * deltaTime;
+            player.position.y += player.speed * delta_time;
         }
         if (IsKeyDown(KEY_D))
         {
-            player.position_vector.x += player.speed * deltaTime;
+            player.position.x += player.speed * delta_time;
         }
         if (IsKeyDown(KEY_LEFT_SHIFT))
         {
@@ -111,17 +141,17 @@ int main()
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
             // Tells us what direction the player is facing
-            player.direction_vector = Vector2Subtract(GetMousePosition(), player.position_vector);
+            player.direction = Vector2Subtract(GetMousePosition(), player.position);
 
             // Get distance from player to enemy
-            Vector2 enemy_player_distance_vector = Vector2Subtract(enemy.position_vector, player.position_vector);
+            Vector2 enemy_player_distance_vector = Vector2Subtract(enemy.position, player.position);
 
             // Normalise the distance so you get only the angle
             Vector2 enemy_player_distance_normal_vector = Vector2Normalize(enemy_player_distance_vector);
 
             // the dot product gives the cosine of the angle between the player and the enemy
             // 1 means dead ahead (0deg), 0 means exactly sideways (90deg), −1 means directly behind (180deg).
-            float dot_product = Vector2DotProduct(player.direction_vector, enemy_player_distance_normal_vector);
+            float dot_product = Vector2DotProduct(player.direction, enemy_player_distance_normal_vector);
 
             // Checks if the cosine of the angle is greater than or equal to the players arc swing angle in degrees
             // divided by 2 The reason for the divide is because you want to check for either side of the players
@@ -146,18 +176,16 @@ int main()
 
         if (IsKeyPressed(KEY_R))
         {
-            player.position_vector.x = screenWidth / 2;
-            player.position_vector.y = screenHeight / 2;
+            player.position.x = half_width;
+            player.position.y = half_height;
             player.health--;
             enemy.health = 1;
         }
 
+        camera.target = player.position;
+
         BeginDrawing();
         BeginMode2D(camera);
-
-        draw_tile_map(tilemap_background, tileset_texture);
-        draw_tile_map(tilemap_midground, tileset_texture);
-        draw_tile_map(tilemap_foreground, tileset_texture);
 
         /* Close game on player death */
         if (player.health <= 0)
@@ -167,14 +195,21 @@ int main()
             return 0;
         }
 
-        DrawRectangle(player.position_vector.x, player.position_vector.y, player.width, player.height, WHITE);
-
         if (enemy.health > 0)
         {
-            DrawRectangle(enemy.position_vector.x, enemy.position_vector.y, enemy.width, enemy.height, BLUE);
+            DrawRectangle(enemy.position.x, enemy.position.y, enemy.width, enemy.height, BLUE);
         }
 
         ClearBackground(BLACK);
+        DrawTileMap(tilemap_background, tileset_texture);
+        DrawTileMap(tilemap_midground, tileset_texture);
+        DrawTileMap(tilemap_foreground, tileset_texture);
+        DrawTexturePro(player.texture, animation_source_rectangle,animation_destination_rectanlge,origin, 0.0f, WHITE);
+
+
+        // End Draw
+        //----------------------------------------------------------------------------------
+        //
         EndMode2D();
         EndDrawing();
         //----------------------------------------------------------------------------------
