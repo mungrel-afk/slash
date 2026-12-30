@@ -13,6 +13,6 @@ struct TileMap
     int tile_size_pixels = 32;
 };
 
-int get_tile_identifier_at(const TileMap& tile_map, int column_index, int row_index);
-TileMap load_csv_map(const string& file_path, int tile_size_pixel);
-void draw_tile_map(const TileMap& tile_map, Texture2D tileset_texture);
+int ObtainTileIndex(const TileMap& tile_map, int column_index, int row_index);
+TileMap LoadCSVMap(const string& file_path, int tile_size_pixel);
+void DrawTileMap(const TileMap& tile_map, Texture2D tileset_texture);
