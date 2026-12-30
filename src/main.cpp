@@ -16,6 +16,14 @@ typedef uint16_t u16;
 typedef uint32_t u32;
 typedef uint64_t u64;
 
+enum PLAYER_STATE
+{
+    IDLE,
+    WALKING,
+    ATTACKING,
+    DEAD
+};
+
 struct SpriteAnimation
 {
     Vector2 position;
@@ -31,6 +39,7 @@ struct Entity
     Vector2 direction;
     Texture2D texture;
     SpriteAnimation animation;
+    PLAYER_STATE state;
     float width;
     float height;
     float speed;
@@ -69,7 +78,14 @@ int main()
 
     /* Player Stuff */
     Entity player = {.position = {half_width, half_height}, .width = 16, .height = 16, .speed = 128.0f, .health = 3};
-    player.texture = LoadTexture("assets/entities/knight/knight_idle.png");
+    player.state = IDLE;
+
+    Texture2D player_idle_animation = LoadTexture("assets/entities/units/knight/knight_idle.png");
+    Texture2D player_walk_animation = LoadTexture("assets/entities/units/knight/knight_walk.png");
+    Texture2D player_attack_animation = LoadTexture("assets/entities/units/knight/knight_attack-01.png");
+    Texture2D player_death_animation = LoadTexture("assets/entities/units/knight/knight_death.png");
+    player.texture = player_idle_animation;
+
     player.animation = {player.position, 0, 6, 0.12f, 0.0f};
     float frame_width = (float)player.texture.width / player.animation.frame_count;
     float frame_height = (float)player.texture.height;
@@ -107,25 +123,34 @@ int main()
         }
         Rectangle animation_source_rectangle = {player.animation.current_frame * frame_width, 0.0f, frame_width,
                                                 frame_height};
-        Rectangle animation_destination_rectanlge = {player.position.x, player.position.y, (frame_width * art_scale), (frame_width * art_scale)};
-        Vector2 origin = {(frame_width * art_scale)/2.0f, (frame_height * art_scale)/2.0f};
+        Rectangle animation_destination_rectanlge = {player.position.x, player.position.y, (frame_width * art_scale),
+                                                     (frame_width * art_scale)};
+        Vector2 origin = {(frame_width * art_scale) / 2.0f, (frame_height * art_scale) / 2.0f};
 
         if (IsKeyDown(KEY_W))
         {
+            player.state = WALKING;
             player.position.y -= player.speed * delta_time;
         }
+
         if (IsKeyDown(KEY_A))
         {
+            player.state = WALKING;
             player.position.x -= player.speed * delta_time;
         }
+
         if (IsKeyDown(KEY_S))
         {
+            player.state = WALKING;
             player.position.y += player.speed * delta_time;
         }
+
         if (IsKeyDown(KEY_D))
         {
+            player.state = WALKING;
             player.position.x += player.speed * delta_time;
         }
+
         if (IsKeyDown(KEY_LEFT_SHIFT))
         {
             player.speed = 256.0f;
@@ -140,6 +165,7 @@ int main()
          * that hitbox overlaps with the enemies hurtbox it substracts some amount of health */
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
+            player.state = ATTACKING;
             // Tells us what direction the player is facing
             player.direction = Vector2Subtract(GetMousePosition(), player.position);
 
@@ -204,8 +230,28 @@ int main()
         DrawTileMap(tilemap_background, tileset_texture);
         DrawTileMap(tilemap_midground, tileset_texture);
         DrawTileMap(tilemap_foreground, tileset_texture);
-        DrawTexturePro(player.texture, animation_source_rectangle,animation_destination_rectanlge,origin, 0.0f, WHITE);
-
+        switch (player.state)
+        {
+            case IDLE:
+                DrawTexturePro(player_idle_animation, animation_source_rectangle, animation_destination_rectanlge,
+                               origin, 0.0f, WHITE);
+                break;
+            case WALKING:
+                DrawTexturePro(player_walk_animation, animation_source_rectangle, animation_destination_rectanlge,
+                               origin, 0.0f, WHITE);
+                break;
+            case ATTACKING:
+                DrawTexturePro(player_attack_animation, animation_source_rectangle, animation_destination_rectanlge,
+                               origin, 0.0f, WHITE);
+                break;
+            case DEAD:
+                DrawTexturePro(player_death_animation, animation_source_rectangle, animation_destination_rectanlge,
+                               origin, 0.0f, WHITE);
+                break;
+            default:
+                DrawTexturePro(player_idle_animation, animation_source_rectangle, animation_destination_rectanlge,
+                               origin, 0.0f, WHITE);
+        }
 
         // End Draw
         //----------------------------------------------------------------------------------
@@ -216,6 +262,11 @@ int main()
     }
     // De-Initialization
     //--------------------------------------------------------------------------------------
+    UnloadTexture(player_attack_animation);
+    UnloadTexture(player_walk_animation);
+    UnloadTexture(player_idle_animation);
+    UnloadTexture(player_death_animation);
+    UnloadTexture(tileset_texture);
     CloseWindow(); // Close window and OpenGL context
     //--------------------------------------------------------------------------------------
 
