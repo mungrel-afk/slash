@@ -109,24 +109,6 @@ int main()
         //----------------------------------------------------------------------------------
         //
 
-        // increase animation according to delta_time so that animation speed isnt tied to framerate
-        player.animation.animation_timer += delta_time;
-        // advance frame according to the frame time
-        if (player.animation.animation_timer >= player.animation.frame_time)
-        {
-            // reset animation timer
-            player.animation.animation_timer = 0;
-            // advance current frame
-            player.animation.current_frame++;
-            // wrap the frames around using modulo
-            player.animation.current_frame = player.animation.current_frame % player.animation.frame_count;
-        }
-        Rectangle animation_source_rectangle = {player.animation.current_frame * frame_width, 0.0f, frame_width,
-                                                frame_height};
-        Rectangle animation_destination_rectanlge = {player.position.x, player.position.y, (frame_width * art_scale),
-                                                     (frame_width * art_scale)};
-        Vector2 origin = {(frame_width * art_scale) / 2.0f, (frame_height * art_scale) / 2.0f};
-
         if (IsKeyDown(KEY_W))
         {
             player.state = WALKING;
@@ -166,6 +148,7 @@ int main()
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
             player.state = ATTACKING;
+            player.animation.current_frame = 0;
             // Tells us what direction the player is facing
             player.direction = Vector2Subtract(GetMousePosition(), player.position);
 
@@ -209,6 +192,64 @@ int main()
         }
 
         camera.target = player.position;
+
+        if (player.state == IDLE || player.state == WALKING)
+        {
+            // increase animation according to delta_time so that animation speed isnt tied to framerate
+            player.animation.animation_timer += delta_time;
+            // advance frame according to the frame time
+            if (player.animation.animation_timer >= player.animation.frame_time)
+            {
+                // reset animation timer
+                player.animation.animation_timer = 0;
+                // advance current frame
+                player.animation.current_frame++;
+                // wrap the frames around using modulo
+                player.animation.current_frame = player.animation.current_frame % player.animation.frame_count;
+            }
+        }
+        else if (player.state == ATTACKING)
+        {
+            // increase animation according to delta_time so that animation speed isnt tied to framerate
+            player.animation.animation_timer += delta_time;
+            // advance frame according to the frame time
+            if (player.animation.animation_timer >= player.animation.frame_time)
+            {
+                // reset animation timer
+                player.animation.animation_timer = 0;
+                player.animation.current_frame++;
+                if (player.animation.current_frame == player.animation.frame_count) player.state = IDLE;
+                // advance current frame
+            }
+        }
+        else
+        {
+            // increase animation according to delta_time so that animation speed isnt tied to framerate
+            player.animation.animation_timer += delta_time;
+            // advance frame according to the frame time
+            if (player.animation.animation_timer >= player.animation.frame_time)
+            {
+                // reset animation timer
+                player.animation.animation_timer = 0;
+                // advance current frame
+                player.animation.current_frame++;
+                if (player.animation.current_frame == player.animation.frame_count) break;
+            }
+        }
+        Rectangle animation_source_rectangle = {player.animation.current_frame * frame_width, 0.0f, frame_width,
+                                                frame_height};
+        Rectangle animation_destination_rectanlge = {player.position.x, player.position.y, (frame_width * art_scale),
+                                                     (frame_width * art_scale)};
+        Vector2 origin = {(frame_width * art_scale) / 2.0f, (frame_height * art_scale) / 2.0f};
+
+        if (!(IsKeyDown(KEY_W) || IsKeyDown(KEY_A) || IsKeyDown(KEY_S) || IsKeyDown(KEY_D)) &&
+
+            player.state != ATTACKING)
+
+        {
+
+            player.state = IDLE;
+        }
 
         BeginDrawing();
         BeginMode2D(camera);
