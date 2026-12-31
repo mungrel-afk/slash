@@ -16,7 +16,7 @@ typedef uint16_t u16;
 typedef uint32_t u32;
 typedef uint64_t u64;
 
-enum PLAYER_STATE
+enum ENTITY_STATE
 {
     IDLE,
     WALKING,
@@ -39,7 +39,7 @@ struct Entity
     Vector2 direction;
     Texture2D texture;
     SpriteAnimation animation;
-    PLAYER_STATE state;
+    ENTITY_STATE state;
     float width;
     float height;
     float speed;
@@ -94,10 +94,11 @@ int main()
     /* Enemy Stuff */
     Entity enemy = {.position = {100, 100}, .width = 32, .height = 64, .speed = 16.0f, .health = 1};
 
-    Texture2D tileset_texture = LoadTexture("assets/maps/castle_tileset.png");
-    TileMap tilemap_background = LoadCSVMap("assets/maps/facele_background.csv", 32);
-    TileMap tilemap_midground = LoadCSVMap("assets/maps/facele_midground.csv", 32);
-    TileMap tilemap_foreground = LoadCSVMap("assets/maps/facele_foreground.csv", 32);
+    Texture2D tileset_buildings = LoadTexture("assets/maps/buildings.png");
+    Texture2D tileset_terrain = LoadTexture("assets/maps/terrain.png");
+    TileMap tilemap_background = LoadCSVMap("assets/maps/castleville_background.csv", 32);
+    TileMap tilemap_midground = LoadCSVMap("assets/maps/castleville_midground.csv", 32);
+    TileMap tilemap_foreground = LoadCSVMap("assets/maps/castleville_foreground.csv", 32);
 
     //--------------------------------------------------------------------------------------
     //
@@ -109,25 +110,25 @@ int main()
         //----------------------------------------------------------------------------------
         //
 
-        if (IsKeyDown(KEY_W))
+        if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP))
         {
             player.state = WALKING;
             player.position.y -= player.speed * delta_time;
         }
 
-        if (IsKeyDown(KEY_A))
+        if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))
         {
             player.state = WALKING;
             player.position.x -= player.speed * delta_time;
         }
 
-        if (IsKeyDown(KEY_S))
+        if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))
         {
             player.state = WALKING;
             player.position.y += player.speed * delta_time;
         }
 
-        if (IsKeyDown(KEY_D))
+        if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT))
         {
             player.state = WALKING;
             player.position.x += player.speed * delta_time;
@@ -242,8 +243,8 @@ int main()
                                                      (frame_width * art_scale)};
         Vector2 origin = {(frame_width * art_scale) / 2.0f, (frame_height * art_scale) / 2.0f};
 
-        if (!(IsKeyDown(KEY_W) || IsKeyDown(KEY_A) || IsKeyDown(KEY_S) || IsKeyDown(KEY_D)) &&
-
+        if (!(IsKeyDown(KEY_W) || IsKeyDown(KEY_A) || IsKeyDown(KEY_S) || IsKeyDown(KEY_D) || IsKeyDown(KEY_UP) ||
+              IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_RIGHT)) &&
             player.state != ATTACKING)
 
         {
@@ -267,10 +268,8 @@ int main()
             DrawRectangle(enemy.position.x, enemy.position.y, enemy.width, enemy.height, BLUE);
         }
 
+        DrawTileMap(tilemap_background, tileset_terrain);
         ClearBackground(BLACK);
-        DrawTileMap(tilemap_background, tileset_texture);
-        DrawTileMap(tilemap_midground, tileset_texture);
-        DrawTileMap(tilemap_foreground, tileset_texture);
         switch (player.state)
         {
             case IDLE:
@@ -293,6 +292,8 @@ int main()
                 DrawTexturePro(player_idle_animation, animation_source_rectangle, animation_destination_rectanlge,
                                origin, 0.0f, WHITE);
         }
+        DrawTileMap(tilemap_midground, tileset_buildings);
+        DrawTileMap(tilemap_foreground, tileset_terrain);
 
         // End Draw
         //----------------------------------------------------------------------------------
@@ -307,7 +308,8 @@ int main()
     UnloadTexture(player_walk_animation);
     UnloadTexture(player_idle_animation);
     UnloadTexture(player_death_animation);
-    UnloadTexture(tileset_texture);
+    UnloadTexture(tileset_buildings);
+    UnloadTexture(tileset_terrain);
     CloseWindow(); // Close window and OpenGL context
     //--------------------------------------------------------------------------------------
 
