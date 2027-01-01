@@ -24,6 +24,14 @@ enum ENTITY_STATE
     DEAD
 };
 
+enum GAME_STATE
+{
+    RUNNING,
+    PAUSED,
+    GAME_OVER,
+    EXITING
+};
+
 struct SpriteAnimation
 {
     Vector2 position;
@@ -63,12 +71,14 @@ int main()
     // Initialization
     //--------------------------------------------------------------------------------------
     const u16 targetFPS = 144;
-    const u16 screenWidth = 1366;
-    const u16 screenHeight = 768;
+    const u16 screen_width = 1366;
+    const u16 screen_height = 768;
+    const u16 background_width = 1920;
+    const u16 background_height = 1664;
     const u16 half_width = 683;
     const u16 half_height = 384;
 
-    InitWindow(screenWidth, screenHeight, "Slash");
+    InitWindow(screen_width, screen_height, "Slash");
     SetTargetFPS(targetFPS);
 
     Camera2D camera;
@@ -193,6 +203,8 @@ int main()
         }
 
         camera.target = player.position;
+        camera.target.x = Clamp(camera.target.x, half_width, background_width - half_width);
+        camera.target.y = Clamp(camera.target.y, half_height, background_height - half_height);
 
         if (player.state == IDLE || player.state == WALKING)
         {
@@ -252,7 +264,27 @@ int main()
             player.state = IDLE;
         }
 
+        printf("X: %f, Y: %f\n", player.position.x, player.position.y);
+
+        if (player.position.x >= 1562)
+        {
+            player.position.x = 1562;
+        }
+        else if (player.position.x <= 364)
+        {
+            player.position.x = 364;
+        }
+
+        if (player.position.y >= 1454)
+        {
+            player.position.y = 1454;
+        }
+        else if (player.position.y <= 217)
+        {
+            player.position.y = 217;
+        }
         BeginDrawing();
+
         BeginMode2D(camera);
 
         /* Close game on player death */
